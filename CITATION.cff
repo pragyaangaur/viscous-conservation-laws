@@ -5,7 +5,7 @@ authors:
   - family-names: Gaur
     given-names: Pragyaan
     orcid: "https://orcid.org/0009-0009-4037-2478"
-repository-code: "https://github.com/pragyaangaur/Viscous-Conservation-Laws"
+repository-code: "https://github.com/pragyaangaur/viscous-conservation-laws"
 doi: "10.5281/zenodo.24495643"
 identifiers:
   - type: doi
