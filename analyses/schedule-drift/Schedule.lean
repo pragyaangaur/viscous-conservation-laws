@@ -213,3 +213,177 @@ theorem sharp_peak (β c R : ℕ → ℝ) (N : ℕ) (M : ℝ)
   linarith only [h]
 #print axioms sharp_peak
 end Schedule
+namespace Schedule
+open Finset
+
+/-- One-step storage inequality. The old and new multipliers are u and x.
+    v and w are the nonnegative square roots of the shifted, rescaled forcing. -/
+private lemma storage_step (u x b v w : ℝ) (hu : 0 ≤ u) (hx : 1 ≤ x)
+    (hb1 : b ≤ 1) (hv : 0 ≤ v) (hw : 0 ≤ w)
+    (h : x = 1 + b*u) (hs : 6*x*w^2 ≤ 6*(x-1)*v^2 + 2*x^2) :
+    6*x*w^2 + 12*x*w^3 ≤ 6*x^3 + 12*u*v^3 := by
+  have hx0 : 0 ≤ x := by linarith
+  have ha : 0 ≤ x - 1 := sub_nonneg.mpr hx
+  have hd : 0 ≤ u - (x-1) := by nlinarith [mul_le_of_le_one_left hu hb1]
+  have p : 0 ≤ (x-1)*(w-v)^2*(w+2*v) := by positivity
+  have q : 0 ≤ (x+w)*(x-w)^2 := by positivity
+  have r : 0 ≤ (u-(x-1))*v^3 := by positivity
+  linarith only [mul_le_mul_of_nonneg_right hs hw, p, q, r]
+
+/-- A two-sided sum of cubes bound, valid with arbitrary resets. The upper
+    inequality retains the nonnegative correction 2*c^2-c. -/
+theorem cubic_bounds (β c R : ℕ → ℝ) (N : ℕ)
+    (hb : ∀ k, 0 ≤ β k ∧ β k ≤ 1) (c0 : c 0 = 0) (R0 : R 0 = 0)
+    (hc : ∀ k, c (k+1) = 1 + β k * c k)
+    (hr : ∀ k, R (k+1) = β k * R k + 1 + β k * (1+β k) * (c k)^2) :
+    (23/48 : ℝ) * (∑ k ∈ range N, c (k+1)^3) ≤ (∑ k ∈ range N, R (k+1)) ∧
+    (∑ k ∈ range N, (R (k+1) + 2*c (k+1)^2 - c (k+1))) ≤
+       6 * (∑ k ∈ range N, c (k+1)^3) := by
+  have pos : ∀ k, 0 ≤ c k := by
+    intro k
+    induction k with
+    | zero => rw [c0]
+    | succ k ih =>
+      rw [hc]
+      exact add_nonneg zero_le_one (mul_nonneg (hb k).1 ih)
+  have lower : ∀ k, phi (c k) ≤ R k := by
+    intro k
+    induction k with
+    | zero => simp [c0, R0, phi]
+    | succ k ih =>
+      rw [hr, hc, ← sub_nonneg, excess_identity]
+      have h : 0 ≤ 1-(β k)^2 := by nlinarith [(hb k).1, (hb k).2]
+      have hp := (hb k).1
+      have hu := pos k
+      exact add_nonneg (mul_nonneg hp (sub_nonneg.mpr ih)) (by positivity)
+  have lo (k : ℕ) : 23/48 * c k ^ 3 ≤ R k := by
+    apply le_trans _ (lower k)
+    unfold phi
+    linarith only [mul_nonneg (pos k) (sq_nonneg (3*c k-8))]
+  constructor
+  · rw [mul_sum]
+    exact sum_le_sum fun i _ => lo (i+1)
+  let H (k : ℕ) := R k + 2*c k^2 - c k
+  have store : ∀ n, ∃ v : ℝ, 0 ≤ v ∧ H n = 6*c n*v^2 ∧
+      (∑ k ∈ range n, H (k+1)) + 12*c n*v^3 ≤
+      6 * (∑ k ∈ range n, c (k+1)^3) := by
+    intro n
+    induction n with
+    | zero => exact ⟨0, le_rfl, by simp [H,c0,R0], by simp⟩
+    | succ n ih =>
+      obtain ⟨v,hv,eq,old⟩ := ih
+      have hp := (hb n).1
+      have hu := pos n
+      have hx : 1 ≤ c (n+1) := by rw [hc]; exact le_add_of_nonneg_right (by positivity)
+      have hx0 : 0 < c (n+1) := by linarith
+      have hH : 0 ≤ H (n+1) := by
+        have hR : 0 ≤ R (n+1) := le_trans (by positivity) (lo (n+1))
+        unfold H
+        nlinarith
+      let w := Real.sqrt (H (n+1) / (6*c (n+1)))
+      have hw : 0 ≤ w := Real.sqrt_nonneg _
+      have he : H (n+1) = 6*c (n+1)*w^2 := by
+        unfold w
+        rw [Real.sq_sqrt (by positivity), mul_div_cancel₀ _ (by positivity)]
+      have hs : 6*c (n+1)*w^2 ≤ 6*(c (n+1)-1)*v^2 + 2*c (n+1)^2 := by
+        rw [← he]
+        unfold H at eq ⊢
+        rw [hr,hc]
+        have h : 0 ≤ β n * (1-β n) * c n ^ 2 :=
+          mul_nonneg (mul_nonneg hp (sub_nonneg.mpr (hb n).2)) (sq_nonneg _)
+        linarith only [congrArg (fun z : ℝ => β n*z) eq, h]
+      refine ⟨w,hw,he,?_⟩
+      rw [sum_range_succ, sum_range_succ, he]
+      linarith only [old, storage_step _ _ _ _ _ hu hx (hb n).2 hv hw (hc n) hs]
+  obtain ⟨v,hv,_,bound⟩ := store N
+  exact le_trans (le_add_of_nonneg_right (mul_nonneg (mul_nonneg (by norm_num) (pos N)) (by positivity))) bound
+
+/-- Unshifted upper inequality for the original scalar drift. -/
+theorem cubic_upper (β c R : ℕ → ℝ) (N : ℕ)
+    (hb : ∀ k, 0 ≤ β k ∧ β k ≤ 1) (c0 : c 0 = 0) (R0 : R 0 = 0)
+    (hc : ∀ k, c (k+1) = 1 + β k * c k)
+    (hr : ∀ k, R (k+1) = β k * R k + 1 + β k * (1+β k) * (c k)^2) :
+    (∑ k ∈ range N, R (k+1)) ≤ 6 * (∑ k ∈ range N, c (k+1)^3) := by
+  have pos : ∀ k, 0 ≤ c k := by
+    intro k
+    induction k with
+    | zero => rw [c0]
+    | succ k ih =>
+      rw [hc]
+      exact add_nonneg zero_le_one (mul_nonneg (hb k).1 ih)
+  refine le_trans ?_ (cubic_bounds β c R N hb c0 R0 hc hr).2
+  refine sum_le_sum fun k _ => ?_
+  have h : 1 ≤ c (k+1) := by
+    rw [hc]
+    exact le_add_of_nonneg_right (mul_nonneg (hb k).1 (pos k))
+  nlinarith
+
+#print axioms cubic_upper
+#print axioms cubic_bounds
+end Schedule
+
+namespace Schedule
+open Finset
+
+/-- The finite estimates behind the peak criterion. Index 0 is the initial
+state, so c (N+1) is the first unused multiplier. No regularity of β is needed. -/
+theorem stopped_peak (β c R : ℕ → ℝ) (N : ℕ) (M s d : ℝ)
+    (hb : ∀ k, 0 ≤ β k ∧ β k ≤ 1) (c0 : c 0 = 0) (R0 : R 0 = 0)
+    (hc : ∀ k, c (k+1) = 1 + β k * c k)
+    (hr : ∀ k, R (k+1) = β k * R k + 1 + β k * (1+β k) * (c k)^2)
+    (bound : ∀ k ≤ N, c k ≤ M) (attained : ∃ k ≤ N, c k = M)
+    (hN : 1 ≤ N) (hs : 0 < s)
+    (under : s * (∑ k ∈ range N, c (k+1)) ≤ d)
+    (hnext : d < s * (∑ k ∈ range (N+1), c (k+1))) :
+    M^2 ≤ 2 * (∑ k ∈ range N, c (k+1)) ∧
+    d - s * (∑ k ∈ range N, c (k+1)) < s + Real.sqrt (2*s*d) ∧
+    (s*M^2)^2/6 ≤ s^2 * (∑ k ∈ range N, R (k+1)) ∧
+    s^2 * (∑ k ∈ range N, R (k+1)) ≤ 3*d*(s*M^2) := by
+  have pos : ∀ k, 0 ≤ c k := by
+    intro k
+    induction k with
+    | zero => rw [c0]
+    | succ k ih =>
+      rw [hc]
+      exact add_nonneg zero_le_one (mul_nonneg (hb k).1 ih)
+  have inc (k : ℕ) : c (k+1) ≤ 1 + c k := by
+    rw [hc]
+    linarith only [mul_le_mul_of_nonneg_right (hb k).2 (pos k)]
+  have sq (n : ℕ) : (c n)^2 ≤ 2 * ∑ k ∈ range n, c (k+1) := by
+    induction n with
+    | zero => simp [c0]
+    | succ n ih =>
+      rw [sum_range_succ]
+      linarith only [ih, sq_nonneg (c (n+1) - c n),
+        mul_le_mul_of_nonneg_right (inc n) (pos (n+1))]
+  have peak : M^2 ≤ 2 * ∑ k ∈ range N, c (k+1) := by
+    obtain ⟨i, hi, he⟩ := attained
+    rw [← he]
+    refine (sq i).trans (mul_le_mul_of_nonneg_left ?_ (by norm_num))
+    exact sum_le_sum_of_subset_of_nonneg (range_mono hi) fun k _ _ => pos (k+1)
+  have hm : 1 ≤ M := by
+    have hone : c 1 = 1 := by simpa [c0] using hc 0
+    exact hone ▸ bound 1 hN
+  refine ⟨peak, ?_, ?_, ?_⟩
+  · have hsM : s*M ≤ Real.sqrt (2*s*d) := by
+      apply Real.le_sqrt_of_sq_le
+      linarith only [mul_le_mul_of_nonneg_left peak (sq_nonneg s),
+        mul_le_mul_of_nonneg_left under hs.le]
+    rw [sum_range_succ] at hnext
+    linarith only [hnext, hsM, mul_le_mul_of_nonneg_left ((inc N).trans
+      (add_le_add_right (bound N le_rfl) 1)) hs.le]
+  · have hlo := sharp_peak β c R N M hb c0 R0 hc hr attained
+    unfold ramp at hlo
+    have h : M^4/6 ≤ ∑ k ∈ range N, R (k+1) := by
+      linarith only [hlo, sq_nonneg M, hm]
+    linarith only [mul_le_mul_of_nonneg_left h (sq_nonneg s)]
+  · have hhi := (peak_bounds β c R N M hb c0 R0 hc hr bound attained).2
+    have hd : 0 ≤ d := le_trans (mul_nonneg hs.le
+      (sum_nonneg fun k _ => pos (k+1))) under
+    have h : 1 + 2*M^2 ≤ 3*M^2 := by nlinarith
+    linarith only [mul_le_mul_of_nonneg_left hhi (sq_nonneg s),
+      mul_le_mul_of_nonneg_left under (show 0 ≤ s*(1+2*M^2) by positivity),
+      mul_le_mul_of_nonneg_left h (mul_nonneg hs.le hd)]
+
+#print axioms stopped_peak
+end Schedule

@@ -23,4 +23,10 @@ With the existing Lean environment set up, run from the repository root
 
 The declarations peak_bounds and sharp_peak check the scalar estimates. The file also checks a schedule polynomial and conditional error propagation. These results do not certify the numerical trajectories or the general asymptotics.
 
+## Cubic comparison and stopping budget
+
+The same Lean command checks `cubic_bounds` and `cubic_upper`. The first proves the lower factor 23/48 and an upper bound on the sum after adding a nonnegative correction. The second removes that correction to bound the unmodified sum by six times the sum of cubes.
+
+The theorem `stopped_peak` assumes a positive step and a horizon of at least one, with the next step exceeding the budget. It bounds the squared peak by twice the cumulative multiplier, the unused budget by s + √(2sd), and the scaled response sum between (sM²)²/6 and 3dsM². Index zero is the initial state. These finite inequalities are for the scalar recurrence. Applying them to vector trajectories and taking limits require additional arguments.
+
 OpenAI Codex prepared this analysis with review and methodological input from Anthropic Claude Opus 5.6.
