@@ -6,6 +6,8 @@ Gradient descent is the overdamped limit of a ball rolling through a viscous flu
 
 The write-up is a preprint on Zenodo at [10.5281/zenodo.24495643](https://doi.org/10.5281/zenodo.24495643), archived with version 2.0.0 of this repository.
 
+**Retrospective analysis** · [Check peak bounds in Lean and compare momentum schedules at matched budgets](analyses/schedule-drift/README.md)
+
 ## Results
 
 For heavy ball in continuous time, m θ'' + γ θ' = −∇L, a quadratic conserved quantity Q started at rest drifts by exactly (2m/γ) ∫ ⟨θ', Aθ'⟩ dt. The drift is bounded for all time by 2m‖A‖(L₀ − L∞)/γ², and this constant is attained for scale-invariant parameters.
