@@ -27,6 +27,17 @@ The declarations peak_bounds and sharp_peak check the scalar estimates. The file
 
 The same Lean command checks `cubic_bounds` and `cubic_upper`. The first proves the lower factor 23/48 and an upper bound on the sum after adding a nonnegative correction. The second removes that correction to bound the unmodified sum by six times the sum of cubes.
 
-The theorem `stopped_peak` assumes a positive step and a horizon of at least one, with the next step exceeding the budget. It bounds the squared peak by twice the cumulative multiplier, the unused budget by s + √(2sd), and the scaled response sum between (sM²)²/6 and 3dsM². Index zero is the initial state. These finite inequalities are for the scalar recurrence. Applying them to vector trajectories and taking limits require additional arguments.
+The theorem `stopped_peak` assumes a positive step and a horizon of at least one, with the next step exceeding the budget. It bounds the squared peak by twice the cumulative multiplier, the unused budget by s + √(2sd), and the scaled response sum between (sM²)²/6 and 3dsM². Index zero is the initial state. These finite inequalities are for the scalar recurrence.
 
-OpenAI Codex prepared this analysis with review and methodological input from Anthropic Claude Opus 5.6.
+## Vector estimates
+
+Run `bash verify.sh` in this directory with the repository's Lean dependencies installed. It builds the pinned Nesterov module, checks Schedule.lean and then checks Trajectory.lean. The latter prints the axiom dependencies of seven results.
+
+* `forward_peak` bounds the sum of the forward weight and the accumulated multiplier by twice the peak M. Their product is therefore at most M².
+* `filtered_descent` controls the sum of normalized squared velocities using a scalar loss bound. For the extrapolated update, `uniform_drift` gives an absolute drift bound of 12‖A‖(L₀ − floor)sM² when sℓ(4M² − 3M) ≤ 1. It assumes a lower bound on the terminal loss, gradient difference bounds along the path and at the extrapolation, and a quadratic upper estimate for each loss increment. A common cap M and loss floor give the same bound at every horizon.
+* `orbit_control` and `local_signed` use local gradient magnitude and variation bounds in the initial ball to control displacement and the signed quadratic drift. `matched_rate` gives two-sided estimates with the stated peak, budget and nondegeneracy hypotheses.
+* `peak_limit` translates an eventual two-sided envelope into an equivalence of limits. Applying it to a particular schedule requires checking those hypotheses for the family.
+
+The vector estimates assume the discrete NAG update with its symmetry and orthogonality hypotheses and coefficients in [0,1]. The smoothness arguments supplying the input inequalities and the schedule asymptotics remain separate from these checks.
+
+OpenAI Codex prepared this analysis with review and methodological input from Anthropic Claude Opus 5.6. Codex added the trajectory proofs in a subsequent independent review.
