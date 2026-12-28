@@ -41,3 +41,7 @@ Run `bash verify.sh` in this directory with the repository's Lean dependencies i
 The vector estimates assume the discrete NAG update with its symmetry and orthogonality hypotheses and coefficients in [0,1]. The smoothness arguments supplying the input inequalities and the schedule asymptotics remain separate from these checks.
 
 OpenAI Codex prepared this analysis with review and methodological input from Anthropic Claude Opus 5.6. Codex added the trajectory proofs in a subsequent independent review.
+
+## Algebra behind the estimates
+
+Run `python3 identities.py` here. Requires SymPy. This checks the cubic comparison, the rational schedule recurrence, the filtered descent coefficient and the continuous crossover equations. The recurrence at step k updates entry k + 1 from the initial zero at entry 0. Applying the descent bound requires gradient control along both the iterate and extrapolation segments. The symbolic checks cover identities only. See the Lean files for the formal statements.
